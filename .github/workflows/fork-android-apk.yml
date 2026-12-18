@@ -1,0 +1,79 @@
+name: Fork Android APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-disabled: true
+
+      - name: Configure debug signing
+        if: github.event_name == 'push'
+        env:
+          DEBUG_KEYSTORE: ${{ secrets.FORK_DEBUG_KEYSTORE }}
+        run: |
+          test -n "$DEBUG_KEYSTORE"
+          mkdir -p "$HOME/.android"
+          printf '%s' "$DEBUG_KEYSTORE" | base64 --decode > "$HOME/.android/debug.keystore"
+          chmod 600 "$HOME/.android/debug.keystore"
+
+      - name: Configure release signing
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          RELEASE_KEYSTORE: ${{ secrets.FORK_RELEASE_KEYSTORE }}
+          RELEASE_PASSWORD: ${{ secrets.FORK_RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$RELEASE_KEYSTORE"
+          test -n "$RELEASE_PASSWORD"
+          printf '%s' "$RELEASE_KEYSTORE" | base64 --decode > androidApp/fork-release.keystore
+          chmod 600 androidApp/fork-release.keystore
+          umask 077
+          printf 'storeFile=fork-release.keystore\nkeyAlias=feedflow\nstorePassword=%s\nkeyPassword=%s\n' \
+            "$RELEASE_PASSWORD" "$RELEASE_PASSWORD" > keystore.properties
+
+      - name: Configure Firebase
+        run: |
+          cp config/dummy-google-services.json androidApp/src/debug/google-services.json
+          cp config/dummy-google-services.json androidApp/src/release/google-services.json
+
+      - name: Build debug APK
+        if: github.event_name == 'push'
+        run: ./gradlew --quiet --console=plain :androidApp:assembleGooglePlayDebug
+
+      - name: Build release APK
+        if: github.event_name == 'workflow_dispatch'
+        run: ./gradlew --quiet --console=plain :androidApp:assembleGooglePlayRelease
+
+      - name: Upload debug APK
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v7
+        with:
+          name: feedflow-debug-apk
+          path: androidApp/build/outputs/apk/googlePlay/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload release APK
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: feedflow-release-apk
+          path: androidApp/build/outputs/apk/googlePlay/release/*.apk
+          if-no-files-found: error

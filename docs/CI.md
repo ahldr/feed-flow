@@ -13,6 +13,14 @@ Every job starts in parallel:
 
 PR runs cancel when a newer push arrives. macOS runners are the scarce, slow resource (7 GB RAM, few concurrent slots), so keep work that does not need macOS off the `checks` job.
 
+## Fork Android APKs
+
+`.github/workflows/fork-android-apk.yml` builds a signed Google Play debug APK on pushes to `main` and a signed Google Play release APK when manually dispatched. Download the APK from the workflow run's artifacts. It does not publish to a store.
+
+The workflow uses the repository secrets `FORK_DEBUG_KEYSTORE`, `FORK_RELEASE_KEYSTORE`, and `FORK_RELEASE_KEYSTORE_PASSWORD`. The keystores are base64-encoded PKCS12 files. The debug key uses the Android debug alias and password; the release key uses alias `feedflow` and the same password for the key and keystore. Back up the release key and password securely: an APK signed with a different key cannot update an existing installation.
+
+Both builds use the dummy Firebase configuration and have no Dropbox or RevenueCat credentials. Those integrations require a separate real configuration.
+
 Every macOS job (`checks`, the iOS build and release jobs, and both macOS desktop release jobs) runs on GitHub's `xcode-27` runner (a preview image) and selects Xcode 27.1 with `maxim-lobanov/setup-xcode`: the iPhone Duo layout uses iOS 27.1 SDK APIs, so Xcode 27.0 cannot build the app, and Swift packages such as Nuke 14 need Swift 6.4, which the `macos-26` image's Xcode 26 lacks.
 
 ## iOS
