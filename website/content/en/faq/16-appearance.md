@@ -14,5 +14,7 @@ weight: 160
 - **Gestures**: **Swipe left** and **Swipe right**
 
 **In the reader**, the text settings button lets you change the font, font size, title size and line height.
+On Android, it also offers ET Book and lets you import up to 20 TTF font files, each under 8 MB.
+Imported fonts stay on the device and must be imported again after reinstalling or moving the app.
 
 To jump back to the top of a long list, use the scroll-to-top button. On desktop, clicking the top bar also works.

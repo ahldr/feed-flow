@@ -277,6 +277,12 @@
     <string name="reader_mode_title_font_size">Title Size</string>
     <string name="reader_mode_font">Font</string>
     <string name="reader_font_system">System</string>
+    <string name="reader_font_import">Import TTF fonts</string>
+    <string name="reader_font_import_failed">Couldn&#39;t import this font. Choose a valid TTF file under 8 MB. Up to 20 fonts are supported.</string>
+    <string name="reader_font_unavailable">This font is no longer available. Choose it again or select another font.</string>
+    <string name="reader_font_remove">Remove imported font</string>
+    <string name="reader_font_remove_failed">Couldn&#39;t remove this font.</string>
+    <string name="reader_font_selection_failed">Couldn&#39;t save the font selection.</string>
     <string name="reader_font_latin_script_only">This font covers Latin-script languages only. Text in other scripts uses the system font.</string>
     <string name="reader_mode_text_settings">Text Settings</string>
     <string name="reader_mode_reset_to_default">Reset to default</string>

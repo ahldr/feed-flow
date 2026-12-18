@@ -2,8 +2,10 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="app_webview" />
+        <exclude domain="sharedpref" path="reader-imported-fonts.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="root" path="app_webview" />
+        <exclude domain="sharedpref" path="reader-imported-fonts.xml" />
     </device-transfer>
 </data-extraction-rules>

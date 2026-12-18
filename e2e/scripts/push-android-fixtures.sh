@@ -8,3 +8,5 @@ ANDROID_FIXTURE_DIR="/sdcard/Download"
 adb shell mkdir -p "$ANDROID_FIXTURE_DIR"
 adb push "$REPO_ROOT/e2e/fixtures/opml/." "$ANDROID_FIXTURE_DIR/" >/dev/null
 adb push "$REPO_ROOT/e2e/fixtures/csv/." "$ANDROID_FIXTURE_DIR/" >/dev/null
+adb push "$REPO_ROOT/shared/src/commonMain/resources/reader-fonts/Literata-VF.ttf" \
+  "$ANDROID_FIXTURE_DIR/feedflow-e2e-font.ttf" >/dev/null

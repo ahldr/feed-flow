@@ -97,6 +97,7 @@ import com.prof18.feedflow.shared.presentation.ReaderModeViewModel
 import com.prof18.feedflow.shared.presentation.ReaderVerificationState
 import com.prof18.feedflow.shared.utils.getArchiveISUrl
 import com.prof18.feedflow.shared.utils.isValidUrl
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -154,6 +155,19 @@ internal fun ReaderModeScreen(
     val navigator = rememberWebViewNavigator()
     val fontScriptScope = rememberCoroutineScope()
     val fontScriptJob = remember { mutableStateOf<Job?>(null) }
+    val localFontControls = rememberLocalReaderFontControls(
+        onCustomFontChosen = { fontScriptJob.value?.cancel() },
+        onRestoreBuiltIn = {
+            fontScriptJob.value?.cancel()
+            fontScriptJob.value = fontScriptScope.launch {
+                val script = withContext(Dispatchers.Default) {
+                    readerFontFamilyJs(bodyFont = bodyFont, headlineFont = headlineFont)
+                }
+                navigator.evaluateJavaScript(script)
+            }
+        },
+    )
+    val localFonts = localFontControls.controller
     val showingFallbackWebsite = readerModeState.showsFallbackWebsite(verificationState)
     var fullscreenImageUrl by rememberSaveable { mutableStateOf<String?>(null) }
     var toolbarExpanded by rememberSaveable { mutableStateOf(true) }
@@ -271,6 +285,7 @@ internal fun ReaderModeScreen(
                         headlineFont = headlineFont,
                         bodyFont = bodyFont,
                         onFontFamiliesChange = { headline, body ->
+                            localFonts.clear()
                             onUpdateHeadlineFont(headline)
                             onUpdateBodyFont(body)
                             // Building the script reads uncached font files; a newer choice cancels an older one.
@@ -282,6 +297,11 @@ internal fun ReaderModeScreen(
                                 navigator.evaluateJavaScript(script)
                             }
                         },
+                        localFonts = localFonts.state.fonts,
+                        selectedLocalFontId = localFonts.state.selectedId,
+                        onLocalFontSelected = localFonts::select,
+                        onImportLocalFonts = localFontControls.importFonts,
+                        onRemoveLocalFont = localFonts::remove,
                         onBookmarkClick = onBookmarkClick,
                         onToggleContentSource = onToggleContentSource,
                         onListenClick = {
@@ -333,6 +353,9 @@ internal fun ReaderModeScreen(
                             titleFontSize = titleFontSize,
                             headlineFont = headlineFont,
                             bodyFont = bodyFont,
+                            localFont = localFonts.state.fonts.firstOrNull { it.id == localFonts.state.selectedId },
+                            localFontStore = localFonts.store,
+                            onLocalFontUnavailable = localFonts::unavailable,
                             readerModeState = readerModeState,
                             openInBrowser = { url ->
                                 if (isValidUrl(url)) {
@@ -616,6 +639,9 @@ private fun ReaderMode(
     titleFontSize: Int,
     headlineFont: ReaderFontFamily,
     bodyFont: ReaderFontFamily,
+    localFont: LocalReaderFont?,
+    localFontStore: LocalReaderFontStorage,
+    onLocalFontUnavailable: (String) -> Unit,
     openInBrowser: (String) -> Unit,
     onImageClick: (String) -> Unit,
     onOpenAudio: (String) -> Unit,
@@ -694,7 +720,7 @@ private fun ReaderMode(
                     untitledAudioLabel = strings.audioEpisodeUntitled,
                 )
             },
-        )
+        ).withAndroidReaderEditorialStyle()
     }
 
     val jsBridge = rememberWebViewJsBridge()
@@ -745,6 +771,8 @@ private fun ReaderMode(
         data = content,
         baseUrl = readerModeState.readerModeData.baseUrl,
     )
+
+    ApplyLocalReaderFont(localFont, localFontStore, state.loadingState, navigator, onLocalFontUnavailable)
 
     SideEffect(isAudioPlaying, state.loadingState) {
         if (state.loadingState is LoadingState.Finished) {
@@ -821,6 +849,29 @@ private fun ReaderMode(
                     .width(8.dp)
                     .padding(end = 2.dp),
             )
+        }
+    }
+}
+
+@Composable
+private fun ApplyLocalReaderFont(
+    localFont: LocalReaderFont?,
+    localFontStore: LocalReaderFontStorage,
+    loadingState: LoadingState,
+    navigator: WebViewNavigator,
+    onLocalFontUnavailable: (String) -> Unit,
+) {
+    val latestOnLocalFontUnavailable by rememberUpdatedState(onLocalFontUnavailable)
+    LaunchedEffect(localFont?.id, loadingState, localFontStore, navigator) {
+        if (localFont != null && loadingState is LoadingState.Finished) {
+            try {
+                val bytes = localFontStore.read(localFont)
+                val script = withContext(Dispatchers.Default) { localReaderFontJs(bytes) }
+                navigator.evaluateJavaScript(script)
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                latestOnLocalFontUnavailable(localFont.id)
+            }
         }
     }
 }

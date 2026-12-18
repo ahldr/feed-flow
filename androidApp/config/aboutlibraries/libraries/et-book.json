@@ -1,0 +1,13 @@
+{
+  "uniqueId": "font:et-book",
+  "name": "ET Book",
+  "website": "https://github.com/edwardtufte/et-book",
+  "licenses": [
+    "et-book-mit"
+  ],
+  "developers": [
+    {
+      "name": "Dmitry Krasny, Bonnie Scranton, Edward Tufte, and Adam Schwartz"
+    }
+  ]
+}
