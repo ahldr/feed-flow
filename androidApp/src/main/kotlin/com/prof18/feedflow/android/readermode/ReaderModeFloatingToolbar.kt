@@ -113,7 +113,7 @@ private fun speechToolbarAction(
 }
 
 @Composable
-fun ReaderModeFloatingToolbar(
+internal fun ReaderModeFloatingToolbar(
     readerModeState: ReaderModeState,
     fontSize: Int,
     expanded: Boolean,
@@ -138,6 +138,11 @@ fun ReaderModeFloatingToolbar(
     headlineFont: ReaderFontFamily,
     bodyFont: ReaderFontFamily,
     onFontFamiliesChange: (headline: ReaderFontFamily, body: ReaderFontFamily) -> Unit,
+    localFonts: List<LocalReaderFont>,
+    selectedLocalFontId: String?,
+    onLocalFontSelected: (String) -> Unit,
+    onImportLocalFonts: () -> Unit,
+    onRemoveLocalFont: (String) -> Unit,
     articleReportState: ArticleReportUiState,
     onReportArticle: () -> Unit,
     modifier: Modifier = Modifier,
@@ -386,6 +391,11 @@ fun ReaderModeFloatingToolbar(
                 headlineFont = headlineFont,
                 bodyFont = bodyFont,
                 onFontFamiliesChange = onFontFamiliesChange,
+                localFonts = localFonts,
+                selectedLocalFontId = selectedLocalFontId,
+                onLocalFontSelected = onLocalFontSelected,
+                onImportLocalFonts = onImportLocalFonts,
+                onRemoveLocalFont = onRemoveLocalFont,
                 resetButtonModifier = Modifier.testTag(ReaderModeE2eIds.TEXT_SETTINGS_RESET_BUTTON),
             )
         }

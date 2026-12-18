@@ -1,4 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.net.URI
+import java.security.MessageDigest
 import java.util.*
 
 plugins {
@@ -39,6 +41,10 @@ val escapedRevenueCatAndroidApiKey = revenueCatAndroidApiKey
 val escapedRevenueCatTestStoreApiKey = revenueCatTestStoreApiKey
     .replace("\\", "\\\\")
     .replace("\"", "\\\"")
+
+val generateEtBookAssets = tasks.register<GenerateEtBookAssets>("generateEtBookAssets") {
+    outputDirectory.set(layout.buildDirectory.dir("generated/et-book/assets"))
+}
 
 android {
     namespace = "com.prof18.feedflow.android"
@@ -266,6 +272,7 @@ play {
 
 androidComponents {
     onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(generateEtBookAssets, GenerateEtBookAssets::outputDirectory)
         val name = variant.name.replaceFirstChar {
             if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString()
         }
@@ -280,4 +287,30 @@ androidComponents {
 tasks.register("allTests") {
     group = "verification"
     dependsOn("testGooglePlayDebugUnitTest")
+}
+
+abstract class GenerateEtBookAssets : DefaultTask() {
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val url = URI(
+            "https://raw.githubusercontent.com/edwardtufte/et-book/" +
+                "24d3a3bbfc880095d3df2b9e9d60d05819138e89/et-book/" +
+                "et-book-roman-line-figures/et-book-roman-line-figures.ttf",
+        ).toURL()
+        val connection = url.openConnection().apply {
+            connectTimeout = 30_000
+            readTimeout = 30_000
+        }
+        val bytes = connection.getInputStream().use { it.readNBytes(71_689) }
+        check(bytes.size == 71_688)
+        val checksum = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        check(checksum == "48a4c0e333ea34f975702a965db80c29bc831f215c3606f47b3fe14f53d0f638")
+        val output = outputDirectory.get().file("reader-fonts/ETBook-Roman.ttf").asFile
+        output.parentFile.mkdirs()
+        output.writeBytes(bytes)
+    }
 }

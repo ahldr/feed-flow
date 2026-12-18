@@ -12,6 +12,12 @@ Bundled OFL fonts used when the user picks a non-system reader typeface. The fil
 
 Sources: [google/fonts](https://github.com/google/fonts) OFL collection (variable upright and italic files).
 
+On Android, ET Book (ETBembo) is downloaded from the
+[ET Book project](https://github.com/edwardtufte/et-book) at a pinned revision during the build,
+verified with SHA-256, and packaged as an app asset. ET Book is MIT-licensed; its attribution and
+license are included in the Android open-source licenses screen. The generated TTF is not committed.
+A clean Android build needs network access to that pinned source.
+
 The apps show these licenses in their open source licenses screens. Keep the copies in sync when a font
 changes: `androidApp/config/aboutlibraries/` and `desktopApp/config/aboutlibraries/` (AboutLibraries
 definitions), and the `manual` entries in `iosApp/license_plist.yml`, which `iosApp/.scripts/licenses-notice-generator.sh`

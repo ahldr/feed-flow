@@ -67,6 +67,45 @@ appId: com.prof18.feedflow.debug
 - assertVisible:
     id: reader_font_option_SYSTEM
     checked: true
+- swipe:
+    from:
+      id: reader_font_option_IBM_PLEX_SANS
+    direction: LEFT
+- tapOn:
+    id: reader_font_option_et-book
+- assertVisible:
+    id: reader_font_option_et-book
+    checked: true
+- back
+- tapOn:
+    id: reader_more_menu_button
+- tapOn: "Text Settings"
+- swipe:
+    from:
+      id: reader_font_option_IBM_PLEX_SANS
+    direction: LEFT
+- assertVisible:
+    id: reader_font_option_et-book
+    checked: true
+- tapOn:
+    id: reader_font_import
+- tapOn: "Show roots"
+- tapOn:
+    id: android:id/title
+    text: "^Downloads?$"
+- tapOn:
+    id: com.google.android.documentsui:id/option_menu_search
+- inputText: feedflow-e2e-font.ttf
+- tapOn:
+    id: com.google.android.documentsui:id/item_root
+    containsDescendants:
+      - text: "^feedflow-e2e-font\\.ttf$"
+- extendedWaitUntil:
+    visible:
+      id: reader_font_remove
+    timeout: 10000
+- tapOn:
+    id: reader_font_remove
 
 # Dismiss Text Settings, then switch to a different article before leaving the reader.
 - back

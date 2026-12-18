@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -58,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.prof18.feedflow.android.readermode.LocalReaderFont
 import com.prof18.feedflow.android.ui.style.Spacing
 import com.prof18.feedflow.android.ui.utils.LocalFeedFlowStrings
 import com.prof18.feedflow.core.model.ReaderFontFamily
@@ -87,7 +89,7 @@ private const val PREVIEW_TITLE_GAP_RATIO = 0.35f
 private val SHEET_DRAG_HANDLE_HEIGHT = 48.dp
 
 @Composable
-fun ReaderTextSettingsSheetContent(
+internal fun ReaderTextSettingsSheetContent(
     fontSize: Int,
     onFontSizeChange: (Int) -> Unit,
     lineHeight: Int,
@@ -97,6 +99,11 @@ fun ReaderTextSettingsSheetContent(
     headlineFont: ReaderFontFamily,
     bodyFont: ReaderFontFamily,
     onFontFamiliesChange: (headline: ReaderFontFamily, body: ReaderFontFamily) -> Unit,
+    localFonts: List<LocalReaderFont>,
+    selectedLocalFontId: String?,
+    onLocalFontSelected: (String) -> Unit,
+    onImportLocalFonts: () -> Unit,
+    onRemoveLocalFont: (String) -> Unit,
     modifier: Modifier = Modifier,
     resetButtonModifier: Modifier = Modifier,
 ) {
@@ -135,7 +142,8 @@ fun ReaderTextSettingsSheetContent(
                     lineHeight != ReaderModeDefaults.LINE_HEIGHT ||
                     titleFontSize != ReaderModeDefaults.TITLE_FONT_SIZE ||
                     headlineFont != ReaderModeDefaults.HEADLINE_FONT ||
-                    bodyFont != ReaderModeDefaults.BODY_FONT,
+                    bodyFont != ReaderModeDefaults.BODY_FONT ||
+                    selectedLocalFontId != null,
                 modifier = resetButtonModifier,
             ) {
                 Icon(
@@ -156,6 +164,7 @@ fun ReaderTextSettingsSheetContent(
             titleFontSize = titleFontSize,
             headlineFont = headlineFont,
             bodyFont = bodyFont,
+            localFont = localFonts.firstOrNull { it.id == selectedLocalFontId },
             modifier = Modifier.padding(horizontal = Spacing.regular),
         )
 
@@ -163,6 +172,11 @@ fun ReaderTextSettingsSheetContent(
             title = strings.readerModeFont,
             selected = bodyFont,
             onSelected = { onFontFamiliesChange(it, it) },
+            localFonts = localFonts,
+            selectedLocalFontId = selectedLocalFontId,
+            onLocalFontSelected = onLocalFontSelected,
+            onImportLocalFonts = onImportLocalFonts,
+            onRemoveLocalFont = onRemoveLocalFont,
         )
 
         Surface(
@@ -219,6 +233,7 @@ private fun ReaderTextSettingsPreview(
     titleFontSize: Int,
     headlineFont: ReaderFontFamily,
     bodyFont: ReaderFontFamily,
+    localFont: LocalReaderFont?,
     modifier: Modifier = Modifier,
 ) {
     val strings = LocalFeedFlowStrings.current
@@ -249,7 +264,8 @@ private fun ReaderTextSettingsPreview(
         ) {
             Text(
                 text = strings.readerModePreviewTitle,
-                fontFamily = rememberReaderFontFamily(headlineFont),
+                fontFamily = localFont?.let { rememberLocalReaderFontFamily(it) }
+                    ?: rememberReaderFontFamily(headlineFont),
                 fontWeight = FontWeight.Bold,
                 fontSize = titleFontSize.sp,
                 lineHeight = 1.2.em,
@@ -260,7 +276,8 @@ private fun ReaderTextSettingsPreview(
             )
             Text(
                 text = strings.readerModePreviewBody,
-                fontFamily = rememberReaderFontFamily(bodyFont),
+                fontFamily = localFont?.let { rememberLocalReaderFontFamily(it) }
+                    ?: rememberReaderFontFamily(bodyFont),
                 fontSize = fontSize.sp,
                 // Same formula as the reader page: line-height 1.5 + step / 10.
                 lineHeight = ((LINE_HEIGHT_BASE_TENTHS + lineHeight).toFloat() / LINE_HEIGHT_TENTHS_DENOMINATOR).em,
@@ -276,15 +293,31 @@ private fun ReaderFontFamilyTileRow(
     title: String,
     selected: ReaderFontFamily,
     onSelected: (ReaderFontFamily) -> Unit,
+    localFonts: List<LocalReaderFont>,
+    selectedLocalFontId: String?,
+    onLocalFontSelected: (String) -> Unit,
+    onImportLocalFonts: () -> Unit,
+    onRemoveLocalFont: (String) -> Unit,
 ) {
     val strings = LocalFeedFlowStrings.current
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = Spacing.medium),
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = Spacing.medium, end = Spacing.regular),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(
+                onClick = onImportLocalFonts,
+                modifier = Modifier.testTag("reader_font_import"),
+            ) {
+                Text(strings.readerFontImport)
+            }
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -296,14 +329,31 @@ private fun ReaderFontFamilyTileRow(
             ReaderFontFamily.entries.forEach { family ->
                 ReaderFontFamilyTile(
                     label = family.displayName(strings),
-                    family = family,
-                    isSelected = family == selected,
+                    fontFamily = rememberReaderFontFamily(family),
+                    isSelected = selectedLocalFontId == null && family == selected,
                     onClick = { onSelected(family) },
                     modifier = Modifier.testTag(FONT_OPTION_TAG_PREFIX + family.name),
                 )
             }
+            localFonts.forEach { font ->
+                ReaderFontFamilyTile(
+                    label = font.name,
+                    fontFamily = rememberLocalReaderFontFamily(font),
+                    isSelected = selectedLocalFontId == font.id,
+                    onClick = { onLocalFontSelected(font.id) },
+                    modifier = Modifier.testTag(FONT_OPTION_TAG_PREFIX + font.id),
+                )
+            }
         }
-        if (selected.isLatinScriptOnly) {
+        localFonts.firstOrNull { it.id == selectedLocalFontId && it.canRemove }?.let { font ->
+            TextButton(
+                onClick = { onRemoveLocalFont(font.id) },
+                modifier = Modifier.padding(horizontal = Spacing.regular).testTag("reader_font_remove"),
+            ) {
+                Text(strings.readerFontRemove)
+            }
+        }
+        if (selectedLocalFontId == null && selected.isLatinScriptOnly) {
             Text(
                 text = strings.readerFontLatinScriptOnly,
                 style = MaterialTheme.typography.bodySmall,
@@ -317,7 +367,7 @@ private fun ReaderFontFamilyTileRow(
 @Composable
 private fun ReaderFontFamilyTile(
     label: String,
-    family: ReaderFontFamily,
+    fontFamily: FontFamily,
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -358,7 +408,7 @@ private fun ReaderFontFamilyTile(
             ) {
                 Text(
                     text = "Aa",
-                    fontFamily = rememberReaderFontFamily(family),
+                    fontFamily = fontFamily,
                     fontSize = 28.sp,
                     modifier = Modifier.paddingFromBaseline(top = 34.dp),
                 )
